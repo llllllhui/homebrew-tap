@@ -24,3 +24,18 @@ GitHub Actions 每 6 小时检查一次上游正式版。手动运行「同步 S
 brew update
 brew upgrade --cask llllllhui/tap/dart-simple-live
 ```
+
+### ego lite
+
+面向 AI agents 的 Chromium 浏览器。支持 Apple Silicon 和 Intel，安装包来自 [ego lite 官网](https://lite.ego.app/)。
+
+```sh
+brew install --cask llllllhui/tap/ego-lite
+```
+
+GitHub Actions 每 6 小时同步官方 CDN 的浏览器版本和 SHA-256。浏览器也能自行更新。如需通过 Homebrew 升级，可运行：
+
+```sh
+brew update
+brew upgrade --cask --greedy-auto-updates llllllhui/tap/ego-lite
+```

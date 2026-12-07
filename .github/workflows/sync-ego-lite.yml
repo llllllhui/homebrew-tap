@@ -1,0 +1,75 @@
+name: 同步 ego lite
+
+on:
+  schedule:
+    - cron: "41 4,10,16,22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-ego-lite
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: 同步官方 CDN 版本
+        shell: bash
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ego-lite-venv"
+          "$RUNNER_TEMP/ego-lite-venv/bin/python" scripts/sync-ego-lite.py
+          if git diff --quiet -- Casks/ego-lite.rb; then
+            exit 0
+          fi
+          git add Casks/ego-lite.rb
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m '更新 ego lite' -m '- 同步官方 CDN 提供的 macOS 版本和 SHA-256'
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin HEAD
+  verify:
+    if: github.event_name == 'workflow_dispatch'
+    needs: sync
+    permissions:
+      contents: read
+    runs-on: macos-15
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        include:
+          - arch: arm
+            cpu: arm64
+          - arch: intel
+            cpu: x86_64
+    steps:
+      - name: 核验 Homebrew 下载和应用包
+        shell: bash
+        env:
+          ARCH: ${{ matrix.arch }}
+          CPU: ${{ matrix.cpu }}
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: |
+          repository="${GITHUB_REPOSITORY#*/}"
+          tap="$GITHUB_REPOSITORY_OWNER/${repository#homebrew-}"
+          cask="$tap/ego-lite"
+          brew tap "$tap" "https://github.com/$GITHUB_REPOSITORY.git"
+          brew trust --cask "$cask"
+          brew fetch --cask --arch "$ARCH" "$cask"
+          dmg="$(brew --cache --cask --arch "$ARCH" "$cask")"
+          mount_point="$(mktemp -d "$RUNNER_TEMP/ego-lite.XXXXXX")"
+          hdiutil attach "$dmg" -readonly -nobrowse -noautoopen -mountpoint "$mount_point"
+          trap 'hdiutil detach "$mount_point"' EXIT
+          app="$mount_point/ego lite.app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Contents/Info.plist")" = com.citrolabs.ego.lite
+          /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist"
+          executable="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")"
+          lipo -verify_arch "$CPU" "$app/Contents/MacOS/$executable"
+          file "$app/Contents/MacOS/$executable"
