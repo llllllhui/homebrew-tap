@@ -1,10 +1,10 @@
-import hashlib
 import json
 import re
 import sys
 from pathlib import Path
 from urllib.parse import quote
-from urllib.request import urlopen
+
+from github_release import asset_checksum
 
 
 CASK = Path("Casks/dart-simple-live.rb")
@@ -14,19 +14,6 @@ CASK_RELEASE = re.compile(
     rf'^  version "({VERSION})"\n  sha256 "[a-f0-9]{{64}}"\n\n  url "[^"\n]+"$',
     re.MULTILINE,
 )
-
-
-def asset_checksum(asset, url):
-    digest = asset.get("digest")
-    if digest is None:
-        checksum = hashlib.sha256()
-        with urlopen(url, timeout=60) as download:
-            for chunk in iter(lambda: download.read(1024 * 1024), b""):
-                checksum.update(chunk)
-        return checksum.hexdigest()
-    if not re.fullmatch(r"sha256:[a-f0-9]{64}", digest):
-        raise SystemExit("上游返回了无效的 SHA-256")
-    return digest.removeprefix("sha256:")
 
 
 def main():

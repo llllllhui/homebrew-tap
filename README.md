@@ -39,3 +39,18 @@ GitHub Actions 每 6 小时同步官方 CDN 的浏览器版本和 SHA-256。浏�
 brew update
 brew upgrade --cask --greedy-auto-updates llllllhui/tap/ego-lite
 ```
+
+### Clash Verge Rev
+
+基于 Tauri 的 Mihomo 桌面客户端。支持 Apple Silicon 和 Intel，安装包来自 [上游 GitHub Releases](https://github.com/clash-verge-rev/clash-verge-rev/releases/latest)。使用完整包名即可选中这个 Tap 的 Cask。
+
+```sh
+brew install --cask llllllhui/tap/clash-verge-rev
+```
+
+GitHub Actions 每 6 小时同步上游正式版和两种架构的 SHA-256。应用也能自行更新。如需通过 Homebrew 升级，可运行：
+
+```sh
+brew update
+brew upgrade --cask --greedy-auto-updates llllllhui/tap/clash-verge-rev
+```

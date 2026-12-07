@@ -1,0 +1,80 @@
+name: 同步 Clash Verge Rev
+
+on:
+  schedule:
+    - cron: "53 4,10,16,22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-clash-verge-rev
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: 同步 GitHub 正式版
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/clash-verge-venv"
+          gh api repos/clash-verge-rev/clash-verge-rev/releases/latest |
+            "$RUNNER_TEMP/clash-verge-venv/bin/python" scripts/sync-clash-verge-rev.py
+      - name: 提交并推送版本更新
+        shell: bash
+        run: |
+          if git diff --quiet -- Casks/clash-verge-rev.rb; then
+            exit 0
+          fi
+          git add Casks/clash-verge-rev.rb
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m '更新 Clash Verge Rev' -m '- 同步官方正式版及两种架构的 SHA-256'
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin HEAD
+  verify:
+    if: github.event_name == 'workflow_dispatch'
+    needs: sync
+    permissions:
+      contents: read
+    runs-on: macos-15
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        include:
+          - arch: arm
+            cpu: arm64
+          - arch: intel
+            cpu: x86_64
+    steps:
+      - name: 核验 Homebrew 下载和应用包
+        shell: bash
+        env:
+          ARCH: ${{ matrix.arch }}
+          CPU: ${{ matrix.cpu }}
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: |
+          repository="${GITHUB_REPOSITORY#*/}"
+          tap="$GITHUB_REPOSITORY_OWNER/${repository#homebrew-}"
+          cask="$tap/clash-verge-rev"
+          brew tap "$tap" "https://github.com/$GITHUB_REPOSITORY.git"
+          brew trust --cask "$cask"
+          brew fetch --cask --arch "$ARCH" "$cask"
+          dmg="$(brew --cache --cask --arch "$ARCH" "$cask")"
+          mount_point="$(mktemp -d "$RUNNER_TEMP/clash-verge.XXXXXX")"
+          hdiutil attach "$dmg" -readonly -nobrowse -noautoopen -mountpoint "$mount_point"
+          trap 'hdiutil detach "$mount_point"' EXIT
+          app="$mount_point/Clash Verge.app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Contents/Info.plist")" = io.github.clash-verge-rev.clash-verge-rev
+          /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist"
+          executable="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")"
+          lipo "$app/Contents/MacOS/$executable" -verify_arch "$CPU"
