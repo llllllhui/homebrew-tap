@@ -10,18 +10,17 @@ brew tap llllllhui/mybrew
 
 ## 软件包
 
-等待添加首个软件包。命令行工具的安装规则放在 `Formula/`，macOS 应用的安装规则放在 `Casks/`。
+### Simple Live
 
-软件包发布后，可通过全名安装。将命令中的 `package-name` 替换为实际包名。
+在 macOS 上观看多个平台的直播。安装包来自 [上游 GitHub Releases](https://github.com/June6699/dart_simple_live/releases/latest)。
 
 ```sh
-brew install llllllhui/mybrew/package-name
-brew install --cask llllllhui/mybrew/package-name
+brew install --cask llllllhui/mybrew/dart-simple-live
 ```
 
-已安装的软件可以在刷新源后升级。
+GitHub Actions 每 6 小时检查一次上游正式版。手动运行「同步 Simple Live」还会在 macOS 上核验 Homebrew 下载和应用包。新版同步到 Tap 后，刷新软件源并升级。
 
 ```sh
 brew update
-brew upgrade llllllhui/mybrew/package-name
+brew upgrade --cask llllllhui/mybrew/dart-simple-live
 ```
