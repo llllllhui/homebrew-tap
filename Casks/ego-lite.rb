@@ -2,12 +2,12 @@ cask "ego-lite" do
   arch arm: "arm64", intel: "x64"
 
   on_arm do
-    version "0.6.4.31"
-    sha256 "d2d34d6fa46c29e44d11609cb03b1941ddec760b03082557a2f74cb745726040"
+    version "0.6.4.33"
+    sha256 "e84c8f86afd536dbcac3928822709fb57f4b67939dc043a974b05f21eb7c18fb"
   end
   on_intel do
-    version "0.6.4.31"
-    sha256 "365da3aa21170c8be8035a3e5f195fd788f8eb93cee04ce2b09ac3778fc000ce"
+    version "0.6.4.33"
+    sha256 "d251133ebf65a3df8b239cc745cc0937e0c82b2c095fd2957fd40aca4d3f1374"
   end
 
   # The CDN serves the current build. The query gives each checksum its own cache entry.
