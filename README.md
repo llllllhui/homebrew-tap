@@ -54,3 +54,20 @@ GitHub Actions 每 6 小时同步上游正式版和两种架构的 SHA-256。应
 brew update
 brew upgrade --cask --greedy-auto-updates llllllhui/tap/clash-verge-rev
 ```
+
+### ArcMD
+
+原生 Markdown 编辑器，支持 macOS 12 及以上的 Apple Silicon 和 Intel Mac。安装包来自 [上游 GitHub Releases](https://github.com/Ciao1019/ArcMD/releases/latest)。
+
+```sh
+brew install --cask llllllhui/tap/arcmd
+```
+
+GitHub Actions 每 6 小时同步上游正式版和两种架构的 SHA-256。通过 Homebrew 升级时运行以下命令。
+
+```sh
+brew update
+brew upgrade --cask --greedy-auto-updates llllllhui/tap/arcmd
+```
+
+上游 macOS 包使用 ad-hoc 签名。首次打开时，macOS 可能要求确认。 [上游签名说明](https://github.com/Ciao1019/ArcMD#获取与从源码运行)

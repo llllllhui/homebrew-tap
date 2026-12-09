@@ -1,0 +1,107 @@
+name: 同步 GitHub 双架构 macOS 软件包
+
+on:
+  workflow_call:
+    inputs:
+      cask:
+        required: true
+        type: string
+      upstream:
+        required: true
+        type: string
+      app:
+        required: true
+        type: string
+      bundle_id:
+        required: true
+        type: string
+
+jobs:
+  sync:
+    if: github.ref_name == github.event.repository.default_branch
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: 同步 GitHub 正式版
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CASK: ${{ inputs.cask }}
+          UPSTREAM: ${{ inputs.upstream }}
+        run: |
+          python3 -m venv --without-pip "$RUNNER_TEMP/cask-sync-venv"
+          gh api "repos/$UPSTREAM/releases/latest" |
+            "$RUNNER_TEMP/cask-sync-venv/bin/python" -B scripts/sync-github-macos-cask.py "$CASK" "$UPSTREAM"
+      - name: 提交并推送版本更新
+        shell: bash
+        env:
+          CASK: ${{ inputs.cask }}
+        run: |
+          recipe="Casks/$CASK.rb"
+          if git diff --quiet -- "$recipe"; then
+            exit 0
+          fi
+          git add -- "$recipe"
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "更新 $CASK 软件包" -m '- 同步官方正式版及两种架构的 SHA-256'
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin HEAD
+  verify:
+    if: github.event_name == 'workflow_dispatch'
+    needs: sync
+    permissions:
+      contents: read
+    runs-on: macos-15
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        include:
+          - arch: arm
+            cpu: arm64
+          - arch: intel
+            cpu: x86_64
+    steps:
+      - name: 核验 Homebrew 下载和应用包
+        shell: bash
+        env:
+          ARCH: ${{ matrix.arch }}
+          CPU: ${{ matrix.cpu }}
+          CASK: ${{ inputs.cask }}
+          APP_NAME: ${{ inputs.app }}
+          BUNDLE_ID: ${{ inputs.bundle_id }}
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: |
+          repository="${GITHUB_REPOSITORY#*/}"
+          tap="$GITHUB_REPOSITORY_OWNER/${repository#homebrew-}"
+          cask="$tap/$CASK"
+          brew tap "$tap" "https://github.com/$GITHUB_REPOSITORY.git"
+          brew trust --cask "$cask"
+          brew fetch --cask --arch "$ARCH" "$cask"
+          dmg="$(brew --cache --cask --arch "$ARCH" "$cask")"
+          mount_point="$(mktemp -d "$RUNNER_TEMP/$CASK.XXXXXX")"
+          hdiutil attach "$dmg" -readonly -nobrowse -noautoopen -mountpoint "$mount_point"
+          trap 'hdiutil detach "$mount_point"' EXIT
+          app="$mount_point/$APP_NAME"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Contents/Info.plist")" = "$BUNDLE_ID"
+          /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist"
+          executable="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")"
+          lipo "$app/Contents/MacOS/$executable" -verify_arch "$CPU"
+      - name: 验证 Homebrew 安装
+        if: matrix.arch == 'arm'
+        shell: bash
+        env:
+          CASK: ${{ inputs.cask }}
+          APP_NAME: ${{ inputs.app }}
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: |
+          repository="${GITHUB_REPOSITORY#*/}"
+          tap="$GITHUB_REPOSITORY_OWNER/${repository#homebrew-}"
+          app_dir="$RUNNER_TEMP/test-applications"
+          brew install --cask --require-sha --appdir "$app_dir" "$tap/$CASK"
+          test -d "$app_dir/$APP_NAME"

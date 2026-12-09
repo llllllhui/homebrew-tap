@@ -1,0 +1,22 @@
+name: 同步 ArcMD
+
+on:
+  schedule:
+    - cron: "7 4,10,16,22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-arcmd
+  cancel-in-progress: false
+
+jobs:
+  release:
+    uses: ./.github/workflows/sync-github-macos-cask.yml
+    with:
+      cask: arcmd
+      upstream: Ciao1019/ArcMD
+      app: ArcMD.app
+      bundle_id: com.cizai.arcmd
