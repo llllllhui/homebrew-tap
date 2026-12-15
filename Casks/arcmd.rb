@@ -1,9 +1,9 @@
 cask "arcmd" do
   arch arm: "arm64", intel: "amd64"
 
-  version "0.9.1"
-  sha256 arm:   "13be3b2e8e62b19d86433cb48cd449ef500709cb6faf7d12f61555f027ebf0ce",
-         intel: "6531fee0c9cefa5c6f2b7cc0eba2f467c5409e571e3dc9aa93fe1bdfabeec153"
+  version "0.9.2"
+  sha256 arm:   "c3a1f45d4a06c13ab83a577ff177ae0afecc59508f969189a92b5eaa3af18423",
+         intel: "c89c725ae39d921b98223c5e595686a74c83b805921af79de4af3eb9733b276f"
 
   url "https://github.com/Ciao1019/ArcMD/releases/download/v#{version}/arcmd-#{version}-#{arch}.dmg"
   name "ArcMD"
