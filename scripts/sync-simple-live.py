@@ -33,7 +33,10 @@ def main():
         print(f"当前版本 {current[1]} 已同步，无需更新")
         return
 
-    filename = re.compile(rf"simple_live_app-{re.escape(version)}\+[0-9]+-macos\.dmg")
+    filename = re.compile(
+        rf"(?:simple_live_app-{re.escape(version)}\+[0-9]+-macos|"
+        rf"SimpleLive-macOS-v{re.escape(version)}-universal)\.dmg"
+    )
     assets = [asset for asset in release["assets"] if filename.fullmatch(asset["name"])]
     if len(assets) != 1:
         raise SystemExit(f"上游 {tag[0]} 的 macOS DMG 缺失或不唯一")
